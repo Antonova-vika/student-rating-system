@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # База данных
+  postgres:
+    image: postgres:15-alpine
+    container_name: studentsystem-db
+    environment:
+      POSTGRES_DB: StudentSystemDB
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: Admin123!
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - studentsystem-network
+
+  # Бекенд API
+  backend:
+    build:
+      context: ./StudentSystem          # Относительный путь к проекту
+      dockerfile: Dockerfile
+    container_name: studentsystem-api
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=StudentSystemDB;Username=admin;Password=Admin123!
+      - ASPNETCORE_URLS=http://*:5000
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - studentsystem-network
+    volumes:
+      - ./StudentSystem:/app          # Для hot-reload (опционально)
+
+networks:
+  studentsystem-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
